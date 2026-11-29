@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>What the Forest Became</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-perspective="forest">
+
+  <!-- Hidden SVG: the hand-drawn "wobble" filter -->
+  <svg id="art-defs" width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <filter id="wobble">
+        <feTurbulence id="wobble-noise" type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" />
+        <feDisplacementMap in="SourceGraphic" scale="2.4" />
+      </filter>
+      <!-- A gentler wobble just for the forest grid -->
+      <filter id="wobble-soft">
+        <feTurbulence id="wobble-soft-noise" type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1" />
+        <feDisplacementMap in="SourceGraphic" scale="1.3" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Paper texture laid over everything -->
+  <div class="paper-grain" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <p class="topbar-title">What the Forest Became</p>
+    <div class="perspective">
+      <!-- the two perspectives, shown as one segmented control -->
+      <div class="perspective-toggle" role="group" aria-label="Choose a perspective">
+        <button class="perspective-button" data-perspective="forest" aria-pressed="true">
+          <img class="perspective-icon" data-art="tree" alt="" />The Forest
+        </button>
+        <button class="perspective-button" data-perspective="land" aria-pressed="false">
+          <img class="perspective-icon" data-art="cow" alt="" />The Land
+        </button>
+      </div>
+    </div>
+    <button class="about-button" id="aboutButton" aria-label="About the data">
+      <span class="about-icon" aria-hidden="true">i</span><span class="about-text">About the data</span>
+    </button>
+    <button class="about-button" id="restartButton" aria-label="Start over">
+      <span class="about-icon" aria-hidden="true">↺</span><span class="about-text">Start over</span>
+    </button>
+  </header>
+
+  <main class="story">
+    <!-- The illustration -->
+    <div class="stage" id="stage">
+      <div class="sky" id="sky" data-sky="day" aria-hidden="true">
+        <img class="sun" data-art="sun" alt="" />
+        <div class="clouds" id="clouds"></div>
+        <div class="birds" id="birds"></div>
+        <div class="smoke"></div>
+      </div>
+
+      <div class="grid-layer" id="gridLayer">
+        <div class="grid" id="grid"></div>
+        <div class="annotation" id="annotation" aria-hidden="true"></div>
+      </div>
+
+      <div class="leaf-layer" id="leafLayer" aria-hidden="true"></div>
+      <div class="panel" id="panel" hidden></div>
+
+      <!-- Hints that show where to tap to go back / forward (desktop hover) -->
+      <div class="tap-hint tap-hint--back" id="tapHintBack" aria-hidden="true"><span>‹</span></div>
+      <div class="tap-hint tap-hint--next" id="tapHintNext" aria-hidden="true"><span>›</span></div>
+    </div>
+
+    <!-- The text for each step -->
+    <article class="note-card" id="noteCard">
+      <div class="note-tape" aria-hidden="true"></div>
+      <p class="note-kicker" id="kicker"></p>
+      <div class="note-text" id="stepText" aria-live="polite"></div>
+      <nav class="note-nav" aria-label="Story navigation">
+        <button class="nav-button" id="prevButton" aria-label="Previous step">← Prev</button>
+        <span class="step-counter" id="stepCounter">1 / 16</span>
+        <button class="nav-button nav-button--next" id="nextButton" aria-label="Next step">Next →</button>
+      </nav>
+      <p class="nav-hint">Tap the picture or use the ← → keys</p>
+    </article>
+
+    <nav class="progress" id="progress" aria-label="Jump to a step"></nav>
+
+    <!-- Small scale key: what one tree on the grid stands for (text filled in from data.json) -->
+    <p class="scale-key" id="scaleKey">
+      <img class="scale-key-icon" data-art="tree" alt="" /><span id="scaleKeyText"></span>
+    </p>
+  </main>
+
+  <!-- Opening screen: pick a perspective -->
+  <section class="intro" id="intro">
+    <div class="intro-inner">
+      <h1 class="intro-title">What the Forest Became</h1>
+      <p class="intro-lede">In 2013, the Brazilian Amazon lost 1.3 million hectares of forest. It didn't just disappear. It turned into something else.</p>
+      <p class="intro-choose">How do you want to see it?</p>
+      <div class="intro-choices" id="introChoices" aria-busy="true">
+        <button class="intro-choice" disabled data-perspective="forest">
+          <img class="intro-choice-art" data-art="tree" alt="" />
+          <span class="intro-choice-title">The Forest</span>
+          <span class="intro-choice-text">What was there, and what was lost</span>
+        </button>
+        <button class="intro-choice" disabled data-perspective="land">
+          <img class="intro-choice-art" data-art="cow" alt="" />
+          <span class="intro-choice-title">The Land</span>
+          <span class="intro-choice-text">Who cleared it, and why</span>
+        </button>
+      </div>
+      <p class="intro-loading" id="introLoading">Loading the forest…</p>
+      <button class="intro-continue" id="introContinue" hidden></button>
+      <p class="intro-error" id="introError" hidden></p>
+    </div>
+  </section>
+
+  <!-- About the data -->
+  <section class="about" id="about" hidden>
+    <div class="about-card" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+      <button class="about-close" id="aboutClose" aria-label="Close">×</button>
+      <h2 id="aboutTitle">About the data</h2>
+      <div id="aboutContent"></div>
+    </div>
+  </section>
+
+  <script src="script.js"></script>
+</body>
+</html>
