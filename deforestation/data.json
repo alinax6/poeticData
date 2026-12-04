@@ -21,11 +21,13 @@
       }
     ],
     "notes": [
-      "The two datasets measure different things: 'amazon' is gross loss in one region; 'forestChange' is net change for whole countries. Don't add or subtract them directly.",
+      "The two datasets measure different things. The Amazon data is gross loss in one region. The country data is net change for whole countries. They should not be added or subtracted from each other.",
       "FAO values are 5-year (or 10-year) averages. '2013' means the 2011–2015 average and '2025' means the 2021–2025 average.",
-      "Negative forestChange values = net forest loss; positive = net gain.",
-      "Tree counts: 100 trees = all Amazon forest loss that year, rounded so they always add up to 100.",
-      "'Everything else' groups plantations, mining, roads, other infrastructure, natural disturbances and flooding."
+      "In the country data, a negative number means net forest loss and a positive number means net gain.",
+      "Tree counts: 100 trees, which represents all Amazon forest loss that year rounded, so they always add up to 100.",
+      "The 'Everything else' groups plantations, mining, roads, other infrastructure, natural disturbances, and flooding.",
+      "The 'While you've been reading' counter uses Brazil's net loss for the whole country, not just the Amazon. Clearing in the Amazon has dropped sharply since 2023.",
+      "World net loss in 2016–2020 was lower than in either period shown."
     ]
   },
   "highlights": {

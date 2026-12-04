@@ -882,7 +882,7 @@ function renderTimelinePanel(panel) {
   ).join("");
 
   panel.innerHTML = `
-    <p class="panel-title">Forest lost in the Brazilian Amazon, each year</p>
+    <p class="panel-title">Yearly Forest lost in the Brazilian Amazon</p>
     <div class="timeline" style="--block:${blockSize}px; --block-gap:${blockGap}px; --column-gap:${columnGap}px">${columns}</div>
     <div class="legend">${legend}</div>`;
 }
