@@ -794,9 +794,9 @@
   .intro.is-hidden { opacity: 0; visibility: hidden; }
   .intro-inner { max-width: 640px; text-align: center; }
   .intro-kicker { font-family: var(--font-body); font-size: 15px; color: var(--accent); margin: 0; }
-  /* intro spacing uses an 8px scale: 48px between sections, 64px above and below the question */
-  .intro-title { font-family: var(--font-display); font-size: clamp(40px, 7vw, 76px); line-height: 1; margin: 0 0 48px; }
-  .intro-lede { font-size: 18px; line-height: 1.5; margin: 0 auto 64px; max-width: 520px; }
+  /* intro spacing uses an 8px scale: the same 64px gap below the title, the paragraph, and the question */
+  .intro-title { font-family: var(--font-display); font-size: clamp(40px, 7vw, 76px); line-height: 1; margin: 0 0 64px; }
+  .intro-lede { font-size: 18px; line-height: 1.5; margin: 0 auto 64px; max-width: 640px; }   /* same width as the intro column */
   .intro-choose { font-family: var(--font-body); font-size: 18px; margin: 0 0 64px; }
   .intro-choices { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
   .intro-choice {
@@ -835,14 +835,14 @@
   /* Shorter screens (most laptops): shrink the intro gaps one step on the 8px scale so
      everything still fits without being cut off */
   @media (max-height: 820px) {
-    .intro-title { margin-bottom: 32px; }
+    .intro-title { margin-bottom: 48px; }
     .intro-lede { margin-bottom: 48px; }
     .intro-choose { margin-bottom: 48px; }
     .intro-continue { margin-top: 32px; }
     .intro-note { margin-top: 32px; }
   }
   @media (max-height: 700px) {
-    .intro-title { margin-bottom: 24px; }
+    .intro-title { margin-bottom: 32px; }
     .intro-lede { margin-bottom: 32px; }
     .intro-choose { margin-bottom: 32px; }
     .intro-continue { margin-top: 24px; }
