@@ -559,8 +559,9 @@ function buildGrid() {
 // forest. Instead, measure the longest text once and keep the card that tall on every step.
 // Phones held sideways do the same, so Prev / Next stay in the same spot on every step.
 function reserveNoteCardHeight() {
+  const card = byId("noteCard");
   const textElement = byId("stepText");
-  textElement.style.minHeight = "";   // back to the value in style.css
+  card.style.minHeight = "";   // back to the card's natural height
   if (!isCompactScreen() || story.steps.length === 0) return;
 
   // An invisible copy of the text box, the same width, to measure each step's text in
@@ -590,7 +591,10 @@ function reserveNoteCardHeight() {
   story.guess = realGuess;
   measuringBox.remove();
 
-  textElement.style.minHeight = `${tallestText}px`;
+  // Keep the whole card as tall as it would be with the tallest text:
+  // its height right now, minus this step's text, plus the tallest text.
+  // style.css then centers the heading + text in that space, with Prev / Next at the bottom.
+  card.style.minHeight = `${card.offsetHeight - textElement.offsetHeight + tallestText}px`;
 }
 
 // Re-measure and re-place everything (after a resize, a perspective switch, or fonts loading)

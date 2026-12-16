@@ -906,14 +906,11 @@
       transform: translateX(-50%) rotate(-0.5deg);
       padding: 16px 16px 8px;
     }
-    /* transition-property: none — script.js sets this box's min-height and measures right away.
-       The reduced-motion rule gives every property a tiny transition, which would make that
-       measurement read the old height. */
     /* Body text: 16px is the usual mobile minimum for reading (iOS body text is 17pt).
        Short phones (under 740px tall, e.g. iPhone SE) use 15px so the picture keeps enough room. */
-    .note-text { font-size: 15px; line-height: 1.45; min-height: 0; transition-property: none; }
+    .note-text { font-size: 15px; line-height: 1.45; min-height: 0; }
     .note-text p { margin-bottom: 8px; }
-    .note-kicker { font-size: 15px; margin-bottom: 4px; }
+    .note-kicker { font-size: 15px; }
     .nav-hint { display: none; }
     /* Prev / Next are the most-used controls, so they get the full 44px height */
     .nav-button { min-height: 44px; padding: 0 18px; font-size: 15px; }
@@ -961,7 +958,7 @@
     .note-card { top: 64px; transform: rotate(-0.8deg); width: 336px; padding: 12px 16px 8px; }
     .progress { bottom: 8px; }
     .progress-step { padding: 4px 3px; }
-    .note-text { font-size: 15px; line-height: 1.4; min-height: 0; transition-property: none; }   /* see the phone rule above */
+    .note-text { font-size: 15px; line-height: 1.4; min-height: 0; }
     .note-text p { margin-bottom: 8px; }
     .nav-hint { display: none; }
     /* same 44px touch targets as phones held upright */
@@ -977,6 +974,18 @@
      Keep this query in sync with COMPACT_SCREEN_QUERY in script.js.
      Spacing steps down the 8px scale: 32px gaps become 16px, 64px become 24px. */
   @media (max-width: 760px), (max-height: 500px) {
+    /* Note card: script.js keeps it the same height on every step. The heading + text are
+       centered as a group in the space above Prev / Next: the two auto margins split the
+       free space evenly, half above the heading and half below the text.
+       transition-property: none — script.js sets the card's min-height and measures right away;
+       the reduced-motion rule gives every property a tiny transition, which would make that
+       measurement read the old height. */
+    .note-card { display: flex; flex-direction: column; transition-property: none; }
+    /* 12px under the heading: more than the 8px between paragraphs, less than the card's 16px padding,
+       so it reads as a heading that still belongs to its text */
+    .note-kicker { margin-top: auto; margin-bottom: 12px; }
+    .note-text { margin-bottom: auto; }
+    .note-text p:last-child { margin-bottom: 0; }   /* so the group's bottom edge is the text itself */
     /* Panels center their content when it fits, and scroll instead of clipping when it doesn't.
        (Auto margins act like centering, but drop to 0 once the content is too tall.) */
     .panel { justify-content: flex-start; overflow-y: auto; overscroll-behavior: contain; }
