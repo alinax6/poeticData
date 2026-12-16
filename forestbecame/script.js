@@ -557,10 +557,11 @@ function buildGrid() {
 // On phones the note card sits under the picture, so the card's height decides how much
 // room the picture gets. If the card grew with each step's text, long steps would cover the
 // forest. Instead, measure the longest text once and keep the card that tall on every step.
+// Phones held sideways do the same, so Prev / Next stay in the same spot on every step.
 function reserveNoteCardHeight() {
   const textElement = byId("stepText");
   textElement.style.minHeight = "";   // back to the value in style.css
-  if (!isCardBelowPicture() || story.steps.length === 0) return;
+  if (!isCompactScreen() || story.steps.length === 0) return;
 
   // An invisible copy of the text box, the same width, to measure each step's text in
   const measuringBox = document.createElement("div");
@@ -970,8 +971,8 @@ function renderWorldPanel(panel) {
   // Sizes that match .world-row / .world-rows in style.css (phones use the smaller ones)
   const compact = isCompactScreen();
   const nameColumnWidth = compact ? 68 : 110;   // middle column with the country names
-  const valueLabelWidth = compact ? 64 : 60;    // room for a label like "−1,453,000"
-  const rowGap = compact ? 3 : 7;               // space between rows
+  const valueLabelWidth = compact ? 70 : 60;    // room for a label like "−1,453,000" (11px text + 4px margins on phones)
+  const rowGap = compact ? 2 : 7;               // space between rows
   const otherContentHeight = compact ? 120 : 170; // year buttons + axis labels + caption
   const smallestIcon = compact ? 8 : 10;
   // longest row must fit in half the chart width, minus the name column and value label

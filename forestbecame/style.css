@@ -110,8 +110,11 @@
     color: var(--ink);
     transition: background 0.2s, color 0.2s, box-shadow 0.2s;
   }
-  .perspective-button:hover:not([aria-pressed="true"]) {
-    background: var(--paper-dark);
+  /* hover effects only on devices that can hover (mouse, trackpad); on phones they'd stick after a tap */
+  @media (hover: hover) {
+    .perspective-button:hover:not([aria-pressed="true"]) {
+      background: var(--paper-dark);
+    }
   }
   .perspective-button[aria-pressed="true"] {
     background: var(--ink);
@@ -142,7 +145,7 @@
     box-shadow: 2px 2px 0 var(--ink);
     transition: transform 0.15s, box-shadow 0.15s;
   }
-  .about-button:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
+  @media (hover: hover) { .about-button:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); } }
   .about-button:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
   .about-button:disabled { opacity: 0.45; cursor: default; transform: none; box-shadow: 2px 2px 0 var(--ink); }
   .about-icon {
@@ -419,8 +422,8 @@
     box-shadow: 3px 4px 0 var(--ink);
     transition: transform 0.15s, box-shadow 0.15s, background 0.2s;
   }
-  .guess-option:hover,
   .guess-option:focus-visible { background: #f4c65b; transform: translate(-1px, -2px) rotate(-1deg); box-shadow: 4px 6px 0 var(--ink); }
+  @media (hover: hover) { .guess-option:hover { background: #f4c65b; transform: translate(-1px, -2px) rotate(-1deg); box-shadow: 4px 6px 0 var(--ink); } }
   .guess-option img { width: 64px; height: 64px; object-fit: contain; filter: url(#wobble); }
   .guess-option span { font-weight: 600; font-size: 14px; }
   .guess-option.is-selected { background: #f4c65b; transform: rotate(-2deg); }
@@ -686,7 +689,7 @@
     font-size: 14px;
     transition: transform 0.15s;
   }
-  .nav-button:hover:not(:disabled) { transform: translateY(-2px); }
+  @media (hover: hover) { .nav-button:hover:not(:disabled) { transform: translateY(-2px); } }
   .nav-button:disabled { opacity: 0.35; cursor: default; }
   .nav-button--next { background: var(--ink); color: var(--paper); }
   .step-counter { font-family: var(--font-body); font-size: 14px; font-weight: 700; }
@@ -770,7 +773,7 @@
     display: grid;
     place-items: center;
   }
-  .progress-step:hover .progress-leaf { opacity: 1; transform: scale(1.3); }
+  @media (hover: hover) { .progress-step:hover .progress-leaf { opacity: 1; transform: scale(1.3); } }
   .progress-step::after {
     content: attr(data-label);
     position: absolute;
@@ -788,8 +791,8 @@
     pointer-events: none;
     transition: opacity 0.15s, transform 0.15s;
   }
-  .progress-step:hover::after,
   .progress-step:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+  @media (hover: hover) { .progress-step:hover::after { opacity: 1; transform: translate(-50%, 0); } }
   .progress-leaf { width: 14px; height: auto; opacity: 0.25; filter: grayscale(1); transition: transform 0.3s, opacity 0.3s, filter 0.3s; }
   .progress-leaf.is-done { opacity: 1; filter: none; }
   .progress-leaf.is-current { transform: scale(1.4) rotate(-15deg); }
@@ -827,7 +830,7 @@
     box-shadow: 5px 6px 0 var(--ink);
     transition: transform 0.2s, box-shadow 0.2s;
   }
-  .intro-choice:hover:not(:disabled) { transform: translate(-2px, -3px) rotate(-1.5deg); box-shadow: 7px 9px 0 var(--ink); }
+  @media (hover: hover) { .intro-choice:hover:not(:disabled) { transform: translate(-2px, -3px) rotate(-1.5deg); box-shadow: 7px 9px 0 var(--ink); } }
   .intro-choice:disabled { opacity: 0.5; cursor: progress; }
   .intro-loading { font-size: 14px; color: var(--ink-soft); margin: 14px 0 0; }
   .intro-continue {
@@ -840,7 +843,7 @@
     font-weight: 500;
     transition: background 0.2s;
   }
-  .intro-continue:hover { background: #fffaf0; }
+  @media (hover: hover) { .intro-continue:hover { background: #fffaf0; } }
   .intro-choice-art { width: 96px; height: 96px; object-fit: contain; filter: url(#wobble); }
   .intro-choice-title { font-family: var(--font-display); font-weight: 700; font-size: 22px; }
   .intro-choice-text { font-size: 14px; color: var(--ink-soft); }
@@ -886,14 +889,19 @@
     .topbar { padding: 0 12px; gap: 8px; }
     .topbar-title, .about-text { display: none; }
     .perspective { margin-right: auto; }   /* title is hidden, so this pushes the round buttons right */
-    .about-button { padding: 5px; }
-    .perspective-button { padding: 4px 10px 4px 4px; font-size: 13px; }
+    /* Touch targets: 44 x 44px minimum (Apple HIG; WCAG 2.2 "Target Size").
+       The round buttons are a full 44px; the toggle segments look 36px tall,
+       and an invisible ::after adds 4px above and below so they still catch a 44px tap. */
+    .about-button { width: 44px; height: 44px; padding: 0; justify-content: center; }
+    .about-icon { width: 24px; height: 24px; font-size: 14px; }
+    .perspective-button { position: relative; min-height: 36px; padding: 4px 12px 4px 4px; font-size: 14px; }
+    .perspective-button::after { content: ""; position: absolute; inset: -4px 0; }
     .note-card {
       left: 50%;
       top: auto;
       /* sits above the progress leaves:
-         12px (leaves' bottom offset) + 26px (leaf 14px + 6px padding top and bottom) + 8px gap = 46px */
-      bottom: 46px;
+         8px (leaves' bottom offset) + 22px (leaf 14px + 4px padding top and bottom) + 8px gap = 38px */
+      bottom: 38px;
       width: calc(100vw - 24px);   /* 12px each side, same as the top bar's padding */
       transform: translateX(-50%) rotate(-0.5deg);
       padding: 16px 16px 8px;
@@ -901,10 +909,22 @@
     /* transition-property: none — script.js sets this box's min-height and measures right away.
        The reduced-motion rule gives every property a tiny transition, which would make that
        measurement read the old height. */
-    .note-text { font-size: 14px; line-height: 1.45; min-height: 0; transition-property: none; }
+    /* Body text: 16px is the usual mobile minimum for reading (iOS body text is 17pt).
+       Short phones (under 740px tall, e.g. iPhone SE) use 15px so the picture keeps enough room. */
+    .note-text { font-size: 15px; line-height: 1.45; min-height: 0; transition-property: none; }
     .note-text p { margin-bottom: 8px; }
     .note-kicker { font-size: 15px; margin-bottom: 4px; }
     .nav-hint { display: none; }
+    /* Prev / Next are the most-used controls, so they get the full 44px height */
+    .nav-button { min-height: 44px; padding: 0 18px; font-size: 15px; }
+    .note-nav { margin-top: 8px; }
+    .inline-button { min-height: 44px; padding: 0 16px; }
+    /* progress leaves: tighter row (see the card's "bottom" above) */
+    .progress { bottom: 8px; }
+    .progress-step { padding: 4px 3px; }
+  }
+  @media (max-width: 760px) and (min-height: 740px) {
+    .note-text { font-size: 16px; }
   }
 
   /* Below 780px wide: scale key sits just above the note card, centered on it.
@@ -923,7 +943,7 @@
   /* Very narrow phones (320–360px): drop the toggle icons so the top bar fits on one line */
   @media (max-width: 360px) {
     .perspective-icon { display: none; }
-    .perspective-button { padding: 4px 10px; }
+    .perspective-button { padding: 4px 10px; font-size: 13px; }
     /* columns are only ~18px apart here, too tight for every label,
        so label every other year ('01, '03 … '13 — 2013 is the 13th column, so it stays) */
     .timeline-year { font-size: 10px; }
@@ -935,9 +955,22 @@
   @media (max-height: 500px) and (min-width: 761px) {
     .topbar-title { font-size: 15px; }
     .perspective-button, .about-button { white-space: nowrap; }   /* keep button labels on one line */
-    .note-card { top: calc(50% + 28px); width: 320px; padding: 16px 16px 10px; }
-    .note-text { font-size: 14px; line-height: 1.45; min-height: 0; }
+    /* Pinned just under the top bar (56px + 8px gap = 64px) instead of centered, so even the
+       longest step ends above the progress leaves. script.js keeps the card the same height on
+       every step, so Prev / Next don't move. */
+    .note-card { top: 64px; transform: rotate(-0.8deg); width: 336px; padding: 12px 16px 8px; }
+    .progress { bottom: 8px; }
+    .progress-step { padding: 4px 3px; }
+    .note-text { font-size: 15px; line-height: 1.4; min-height: 0; transition-property: none; }   /* see the phone rule above */
+    .note-text p { margin-bottom: 8px; }
     .nav-hint { display: none; }
+    /* same 44px touch targets as phones held upright */
+    .nav-button { min-height: 44px; padding: 0 18px; font-size: 15px; }
+    .inline-button { min-height: 44px; padding: 0 16px; }
+    .about-button { min-height: 44px; padding: 0 14px 0 10px; }
+    .about-icon { width: 24px; height: 24px; font-size: 14px; }
+    .perspective-button { position: relative; min-height: 36px; font-size: 14px; }
+    .perspective-button::after { content: ""; position: absolute; inset: -4px 0; }
   }
 
   /* All phones, upright or sideways: smaller panels, charts and intro.
@@ -973,14 +1006,18 @@
     .legend-swatch { width: 10px; height: 10px; }
 
     /* world (column width and row gap match renderWorldPanel in script.js) */
-    .year-toggle { margin-bottom: 8px; }
-    .year-button { font-size: 14px; padding: 4px 14px; box-shadow: 2px 2px 0 var(--ink); }
+    .year-toggle { margin-bottom: 4px; }
+    /* looks 36px tall; the invisible ::after stretches the tap area to 44px */
+    .year-button { position: relative; min-height: 36px; font-size: 14px; padding: 4px 16px; box-shadow: 2px 2px 0 var(--ink); }
+    .year-button::after { content: ""; position: absolute; inset: -4px 0; }
     .world-row, .world-axis-labels { grid-template-columns: minmax(0, 1fr) 68px minmax(0, 1fr); }
     .world-axis-labels { font-size: 12px; margin-bottom: 4px; }
-    .world-rows { gap: 3px; }
+    .world-rows { gap: 2px; }
+    .world-row { line-height: 1; }   /* rows as tall as their 11px text, so all 13 countries fit */
     .world-name { font-size: 11px; }
+    .world-rows + .panel-caption { margin-top: 8px; }
     .world-row.is-brazil .world-name-text { padding: 1px 6px; }
-    .world-value { font-size: 10px; margin: 0 4px; }
+    .world-value { font-size: 11px; margin: 0 4px; }   /* 11px: smallest readable size (Apple HIG) */
 
     /* plantation: keep the two cards side by side, just smaller */
     .compare { gap: 8px; }
@@ -995,9 +1032,9 @@
     .plantation img { width: 24px; height: 24px; }
 
     /* counter */
-    .counter-card { padding: 14px 16px 12px; box-shadow: 3px 4px 0 var(--ink); }
+    .counter-card { padding: 12px 16px 10px; box-shadow: 3px 4px 0 var(--ink); }
     .counter-number { font-size: 40px; padding: 6px 20px 10px; min-width: 0; }
-    .counter-unit { font-size: 14px; margin: 8px 0 10px; }
+    .counter-unit { font-size: 14px; margin: 8px 0; }
     .counter-facts { gap: 8px; flex-wrap: nowrap; }
     .counter-fact { flex: 1 1 0; padding: 6px 10px; font-size: 12px; box-shadow: 2px 3px 0 var(--ink); }
     .counter-fact b { font-size: 20px; }
@@ -1019,6 +1056,7 @@
     /* about */
     .about { padding: 16px; }
     .about-card { padding: 20px 18px; }
+    .about-close { width: 44px; height: 44px; top: 4px; right: 4px; }
     .about-card a { overflow-wrap: anywhere; }   /* long URLs wrap instead of widening the card */
   }
 
@@ -1036,4 +1074,29 @@
     .chip, .world-icon { opacity: 1; }
     .annotation-arrow { clip-path: none; }
     .grid.boil, .sun, .cloud, .guess-option img, .critter, .intro-choice-art { filter: none; }
+  }
+
+  /* Touch screens (finger, no hover): behave like a native app instead of a web page */
+  @media (hover: none) and (pointer: coarse) {
+    /* no gray flash over the whole picture on tap; buttons get their own pressed state below */
+    .stage, button { -webkit-tap-highlight-color: transparent; }
+    /* quick taps on the picture shouldn't select text or open the "Save image" menu */
+    .stage { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    /* no pull-to-refresh or rubber-band bounce while swiping through the story */
+    html, body { overscroll-behavior: none; }
+
+    /* Pressed feedback: a quick shrink so every tap visibly registers */
+    .nav-button:active:not(:disabled), .inline-button:active, .about-button:active:not(:disabled),
+    .year-button:active, .intro-choice:active:not(:disabled), .intro-continue:active {
+      transform: scale(0.96);
+      transition: transform 0.05s;
+    }
+    .guess-option:active { background: #f4c65b; transform: scale(0.96); }
+    .perspective-button:active:not([aria-pressed="true"]) { background: var(--paper-dark); }
+
+    /* The progress leaves are ~20px wide and packed edge to edge, far under the 44px minimum,
+       and sit right under Prev / Next, so a near-miss would jump to a random step.
+       On touch screens they're a progress indicator only; Prev / Next and swiping do the moving.
+       (They stay buttons for keyboards and screen readers.) */
+    .progress { pointer-events: none; }
   }
