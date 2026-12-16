@@ -171,6 +171,7 @@
     inset: 0;
     overflow: hidden;
     cursor: pointer;
+    touch-action: manipulation;   /* quick taps step forward instead of zooming the page */
   }
 
   /* Sky color per step */
@@ -884,24 +885,143 @@
   @media (max-width: 760px) {
     .topbar { padding: 0 12px; gap: 8px; }
     .topbar-title, .about-text { display: none; }
+    .perspective { margin-right: auto; }   /* title is hidden, so this pushes the round buttons right */
     .about-button { padding: 5px; }
     .perspective-button { padding: 4px 10px 4px 4px; font-size: 13px; }
     .note-card {
       left: 50%;
       top: auto;
-      bottom: 30px;
+      /* sits above the progress leaves:
+         12px (leaves' bottom offset) + 26px (leaf 14px + 6px padding top and bottom) + 8px gap = 46px */
+      bottom: 46px;
+      width: calc(100vw - 24px);   /* 12px each side, same as the top bar's padding */
       transform: translateX(-50%) rotate(-0.5deg);
-      padding: 18px 16px 10px;
+      padding: 16px 16px 8px;
     }
-    .note-text { font-size: 15px; min-height: 0; }
+    /* transition-property: none — script.js sets this box's min-height and measures right away.
+       The reduced-motion rule gives every property a tiny transition, which would make that
+       measurement read the old height. */
+    .note-text { font-size: 14px; line-height: 1.45; min-height: 0; transition-property: none; }
+    .note-text p { margin-bottom: 8px; }
+    .note-kicker { font-size: 15px; margin-bottom: 4px; }
     .nav-hint { display: none; }
-    .guess-options { grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .guess-option img { width: 44px; height: 44px; }
-    .compare { grid-template-columns: 1fr; }
-    .compare-equals { font-size: 32px; text-align: center; }
-    .world-row, .world-axis-labels { grid-template-columns: 1fr 80px 1fr; }
+  }
+
+  /* Below 780px wide: scale key sits just above the note card, centered on it.
+     script.js sets "bottom" (card top + 16px) and "left" (card's middle);
+     translateX(-50%) pulls it back by half its width so its middle lines up with the card's.
+     Keep the width in sync with SCALE_KEY_ABOVE_CARD_QUERY in script.js. */
+  @media (max-width: 779.98px) {
+    .scale-key {
+      right: auto;
+      height: 20px;            /* fixed so the script can measure it before the tree icon loads */
+      white-space: nowrap;     /* starting at the middle of the screen, it would otherwise wrap */
+      transform: translateX(-50%);
+    }
+  }
+
+  /* Very narrow phones (320–360px): drop the toggle icons so the top bar fits on one line */
+  @media (max-width: 360px) {
+    .perspective-icon { display: none; }
+    .perspective-button { padding: 4px 10px; }
+    /* columns are only ~18px apart here, too tight for every label,
+       so label every other year ('01, '03 … '13 — 2013 is the 13th column, so it stays) */
+    .timeline-year { font-size: 10px; }
+    .timeline-column:nth-child(even) .timeline-year { visibility: hidden; }
+  }
+
+  /* Phones held sideways: the card stays on the left, but smaller and centered below the top bar
+     (top bar is 56px, so the middle of the space under it is 50% + 56 / 2 = 50% + 28px) */
+  @media (max-height: 500px) and (min-width: 761px) {
+    .topbar-title { font-size: 15px; }
+    .perspective-button, .about-button { white-space: nowrap; }   /* keep button labels on one line */
+    .note-card { top: calc(50% + 28px); width: 320px; padding: 16px 16px 10px; }
+    .note-text { font-size: 14px; line-height: 1.45; min-height: 0; }
+    .nav-hint { display: none; }
+  }
+
+  /* All phones, upright or sideways: smaller panels, charts and intro.
+     Keep this query in sync with COMPACT_SCREEN_QUERY in script.js.
+     Spacing steps down the 8px scale: 32px gaps become 16px, 64px become 24px. */
+  @media (max-width: 760px), (max-height: 500px) {
+    /* Panels center their content when it fits, and scroll instead of clipping when it doesn't.
+       (Auto margins act like centering, but drop to 0 once the content is too tall.) */
+    .panel { justify-content: flex-start; overflow-y: auto; overscroll-behavior: contain; }
+    .panel > :first-child { margin-top: auto; }
+    .panel > :last-child { margin-bottom: auto; }
+    .panel-title { font-size: 18px; margin-bottom: 16px; }
+    .panel-caption { font-size: 12px; margin-top: 16px; }
+    .annotation-label { font-size: 14px; }
+    /* On phones the panels cover the sky, so fade the sun and clouds behind them */
+    .stage:has(.panel:not([hidden])) :is(.sun, .clouds) { opacity: 0.2; }
+    .clouds { transition: opacity 1.2s; }
+
+    /* guess */
+    .guess-options { grid-template-columns: repeat(3, minmax(0, 120px)); gap: 8px; }
+    .guess-option { padding: 8px 4px; gap: 2px; box-shadow: 2px 3px 0 var(--ink); }
+    .guess-option img { width: 36px; height: 36px; }
+    .guess-option span { font-size: 12px; line-height: 1.25; }
+
+    /* timeline */
+    .timeline-year { font-size: 11px; bottom: -20px; }
     .timeline-column.is-focus::after { display: none; }
-    .scale-key { top: 62px; bottom: auto; right: 12px; }   /* below the top bar */
+    .legend { margin-top: 32px; gap: 4px 10px; font-size: 11px; }
+    .legend-swatch { width: 10px; height: 10px; }
+
+    /* world (column width and row gap match renderWorldPanel in script.js) */
+    .year-toggle { margin-bottom: 8px; }
+    .year-button { font-size: 14px; padding: 4px 14px; box-shadow: 2px 2px 0 var(--ink); }
+    .world-row, .world-axis-labels { grid-template-columns: minmax(0, 1fr) 68px minmax(0, 1fr); }
+    .world-axis-labels { font-size: 12px; margin-bottom: 4px; }
+    .world-rows { gap: 3px; }
+    .world-name { font-size: 11px; }
+    .world-row.is-brazil .world-name-text { padding: 1px 6px; }
+    .world-value { font-size: 10px; margin: 0 4px; }
+
+    /* plantation: keep the two cards side by side, just smaller */
+    .compare { gap: 8px; }
+    .compare-card { padding: 8px; box-shadow: 3px 4px 0 var(--ink); }
+    .compare-card h3 { font-size: 13px; }
+    .compare-equals { font-size: 28px; }
+    .compare-tag { font-size: 12px; margin-top: 4px; }
+    .rainforest { width: 120px; height: 116px; }
+    .rainforest .rainforest-tree { width: 92px; }
+    .critter { width: 24px; }
+    .plantation { grid-template-columns: repeat(4, 24px); gap: 3px 4px; padding: 4px 0; }
+    .plantation img { width: 24px; height: 24px; }
+
+    /* counter */
+    .counter-card { padding: 14px 16px 12px; box-shadow: 3px 4px 0 var(--ink); }
+    .counter-number { font-size: 40px; padding: 6px 20px 10px; min-width: 0; }
+    .counter-unit { font-size: 14px; margin: 8px 0 10px; }
+    .counter-facts { gap: 8px; flex-wrap: nowrap; }
+    .counter-fact { flex: 1 1 0; padding: 6px 10px; font-size: 12px; box-shadow: 2px 3px 0 var(--ink); }
+    .counter-fact b { font-size: 20px; }
+    .counter-facts + .panel-caption { margin-top: 10px; }
+    .counter-facts + .panel-caption + .panel-caption { margin-top: 2px; }
+
+    /* intro: same centering trick as the panels, so it scrolls instead of being cut off */
+    .intro { align-items: flex-start; overflow-y: auto; }
+    .intro-inner { margin: auto; min-width: 0; }   /* min-width: 0 lets it shrink to the screen */
+    .intro-title { margin-bottom: 24px; }
+    .intro-lede { font-size: 16px; margin-bottom: 24px; }
+    .intro-choices { flex-wrap: nowrap; gap: 12px; }   /* two cards side by side */
+    .intro-choice { width: auto; min-width: 0; flex: 0 1 200px; padding: 12px; box-shadow: 4px 5px 0 var(--ink); }
+    .intro-choice-art { width: 64px; height: 64px; }
+    .intro-choice-title { font-size: 18px; }
+    .intro-choice-text { font-size: 13px; }
+    .intro-continue { margin-top: 24px; }
+
+    /* about */
+    .about { padding: 16px; }
+    .about-card { padding: 20px 18px; }
+    .about-card a { overflow-wrap: anywhere; }   /* long URLs wrap instead of widening the card */
+  }
+
+  /* Phones held sideways are short, so the intro title gets smaller too */
+  @media (max-height: 500px) {
+    .intro-title { font-size: 36px; margin-bottom: 16px; }
+    .intro-lede { margin-bottom: 16px; }
   }
 
   @media (hover: none) { .tap-hint { display: none; } }

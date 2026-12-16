@@ -75,6 +75,18 @@ const CLEAR_ORDER = ["pasture", "smallFarming", "logging", "crops", "fire", "oth
 
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// Screen sizes. Keep these two in sync with the @media queries in style.css.
+// Phone held upright: the note card moves under the picture.
+const PHONE_PORTRAIT_QUERY = "(max-width: 760px)";
+// Any phone (upright or sideways): panels and charts use their smaller sizes.
+const COMPACT_SCREEN_QUERY = "(max-width: 760px), (max-height: 500px)";
+// Below 780px wide: the scale key ("1 tree = …") moves to just above the note card.
+// (779.98 instead of 779 so screens with fractional widths, like 779.5px, still count.)
+const SCALE_KEY_ABOVE_CARD_QUERY = "(max-width: 779.98px)";
+const isCardBelowPicture = () => window.matchMedia(PHONE_PORTRAIT_QUERY).matches;
+const isScaleKeyAboveCard = () => window.matchMedia(SCALE_KEY_ABOVE_CARD_QUERY).matches;
+const isCompactScreen = () => window.matchMedia(COMPACT_SCREEN_QUERY).matches;
+
 // Helpers
 const byId = (id) => document.getElementById(id);
 const formatNumber = (number) => Math.round(number).toLocaleString("en-US");
@@ -542,6 +554,55 @@ function buildGrid() {
   });
 }
 
+// On phones the note card sits under the picture, so the card's height decides how much
+// room the picture gets. If the card grew with each step's text, long steps would cover the
+// forest. Instead, measure the longest text once and keep the card that tall on every step.
+function reserveNoteCardHeight() {
+  const textElement = byId("stepText");
+  textElement.style.minHeight = "";   // back to the value in style.css
+  if (!isCardBelowPicture() || story.steps.length === 0) return;
+
+  // An invisible copy of the text box, the same width, to measure each step's text in
+  const measuringBox = document.createElement("div");
+  measuringBox.className = "note-text";
+  Object.assign(measuringBox.style, {
+    position: "absolute",
+    visibility: "hidden",
+    width: `${textElement.clientWidth}px`,
+  });
+  byId("noteCard").appendChild(measuringBox);
+
+  // The "What the forest became" text depends on the reader's guess,
+  // so measure it with every possible guess and keep the tallest.
+  const realGuess = story.guess;
+  const possibleGuesses = [null, ...Object.keys(GROUP_STYLE)];
+  let tallestText = 0;
+  for (const step of story.steps) {
+    const text = step[story.perspective] || step.forest;
+    const guessesToTry = typeof text === "function" ? possibleGuesses : [realGuess];
+    for (const guess of guessesToTry) {
+      story.guess = guess;
+      measuringBox.innerHTML = typeof text === "function" ? text() : text;
+      tallestText = Math.max(tallestText, measuringBox.offsetHeight);
+    }
+  }
+  story.guess = realGuess;
+  measuringBox.remove();
+
+  textElement.style.minHeight = `${tallestText}px`;
+}
+
+// Re-measure and re-place everything (after a resize, a perspective switch, or fonts loading)
+function refreshLayout() {
+  if (story.steps.length === 0) return;
+  reserveNoteCardHeight();
+  layoutGrid();
+  positionTapHints();
+  const step = story.steps[story.currentStep];
+  renderAnnotation(step);
+  if (step.panel === "timeline" || step.panel === "world") renderPanel(step);
+}
+
 // Scene area not covered by the note card
 function measureUsableArea() {
   const stageBox = byId("stage").getBoundingClientRect();
@@ -557,21 +618,53 @@ function measureUsableArea() {
   return { left: 10, top: topbarHeight + 4, width: stageBox.width - 20, height: cardBox.top - topbarHeight - 14 };
 }
 
+// Below 780px wide, put the scale key ("1 tree = …") just above the note card, centered on it.
+// The card's height depends on the step text, so CSS can't know where its top is.
+// Returns how much height the forest should give up so it doesn't touch the key.
+function positionScaleKey() {
+  const scaleKey = byId("scaleKey");
+  if (!isScaleKeyAboveCard()) {
+    // back to the bottom-right corner from style.css
+    scaleKey.style.bottom = "";
+    scaleKey.style.left = "";
+    return 0;
+  }
+  const stageBottom = byId("stage").getBoundingClientRect().bottom;
+  const cardBox = byId("noteCard").getBoundingClientRect();
+  // The card's tape sticks out 12px above the card; clear it by 4px more: 12 + 4 = 16px
+  const gapAboveCard = 16;
+  scaleKey.style.bottom = `${stageBottom - cardBox.top + gapAboveCard}px`;
+  // The card's middle; style.css shifts the key back by half its own width to center it
+  scaleKey.style.left = `${cardBox.left + cardBox.width / 2}px`;
+
+  // 761–779px wide: the card is on the left, so the key above it is out of the forest's way
+  if (!isCardBelowPicture()) return 0;
+
+  // Card under the picture: the scene area already stops 14px above the card (see measureUsableArea).
+  // The key takes up 16px gap + its height, and we want 6px between it and the forest,
+  // so the forest needs to stop (16 + key height + 6) - 14 = key height + 8px higher.
+  return scaleKey.offsetHeight + 8;
+}
+
 // Position every cell on the isometric grid
 function layoutGrid() {
   const area = measureUsableArea();
   story.usableArea = area;
   const size = SETTINGS.gridSize;
 
+  // The forest leaves room for the scale key on phones.
+  // (Panels still use the whole area: the key is hidden whenever a panel shows.)
+  const gridArea = { ...area, height: area.height - positionScaleKey() };
+
   // Tiles are 2:1 diamonds. Grid = size x tileWidth wide, size x tileWidth / 2 tall,
   // plus ~1.5 tile widths above the back row for the trees.
   const treeRoom = 1.5;
-  const tileWidth = Math.min(area.width / (size + 0.5), area.height / (size / 2 + treeRoom + 0.4));
+  const tileWidth = Math.min(gridArea.width / (size + 0.5), gridArea.height / (size / 2 + treeRoom + 0.4));
   const tileHeight = tileWidth / 2;
   const cellHeight = tileWidth * 1.9;                  // tile + tree
   const gridHeight = size * tileHeight + treeRoom * tileWidth;
-  const originX = area.left + area.width / 2;
-  const originY = area.top + (area.height - gridHeight) / 2 + treeRoom * tileWidth;
+  const originX = gridArea.left + gridArea.width / 2;
+  const originY = gridArea.top + (gridArea.height - gridHeight) / 2 + treeRoom * tileWidth;
 
   for (const cell of story.cells) {
     // diamond center
@@ -598,7 +691,7 @@ function layoutGrid() {
   }
 
   // zoom from the center of the scene area
-  byId("gridLayer").style.transformOrigin = `${area.left + area.width / 2}px ${area.top + area.height / 2}px`;
+  byId("gridLayer").style.transformOrigin = `${gridArea.left + gridArea.width / 2}px ${gridArea.top + gridArea.height / 2}px`;
   positionPanel();
 }
 
@@ -821,11 +914,15 @@ function renderTimelinePanel(panel) {
   const area = story.usableArea;
   // Columns are 2 blocks wide. Block size is limited by the tallest column's height
   // and by fitting every column across the width.
+  // On phones the gaps shrink so the blocks can stay bigger, and the bars get a smaller
+  // share of the panel height so the title and legend still fit.
+  const compact = isCompactScreen();
   const blocksPerRow = 2;
   const blockGap = 2;
-  const columnGap = 10;
+  const columnGap = compact ? 4 : 10;
+  const barsHeightShare = compact ? 0.5 : 0.62;   // share of the panel height the bars may use
   const rowsInTallest = Math.ceil(tallest / blocksPerRow);
-  const sizeFromHeight = (area.height * 0.62 - 10) / rowsInTallest - blockGap;
+  const sizeFromHeight = (area.height * barsHeightShare - 10) / rowsInTallest - blockGap;
   const sizeFromWidth = (area.width * 0.9 - (years.length - 1) * columnGap) / (years.length * blocksPerRow) - blockGap;
   const blockSize = Math.max(4, Math.min(22, sizeFromHeight, sizeFromWidth));
 
@@ -851,7 +948,7 @@ function renderTimelinePanel(panel) {
 
   panel.innerHTML = `
     <p class="panel-title">Yearly Forest loss in the Brazilian Amazon</p>
-    <div class="timeline" style="--block:${blockSize}px; --block-gap:${blockGap}px; --column-gap:${columnGap}px">${columns}</div>
+    <div class="timeline" style="height:${barsHeightShare * 100}%; --block:${blockSize}px; --block-gap:${blockGap}px; --column-gap:${columnGap}px">${columns}</div>
     <div class="legend">${legend}</div>`;
 }
 
@@ -870,11 +967,18 @@ function renderWorldPanel(panel) {
   const perIcon = SETTINGS.worldHectaresPerIcon;
   const maxIcons = Math.max(...countries.map((country) => Math.max(Math.abs(country.change2013), Math.abs(country.change2025)))) / perIcon;
   const area = story.usableArea;
+  // Sizes that match .world-row / .world-rows in style.css (phones use the smaller ones)
+  const compact = isCompactScreen();
+  const nameColumnWidth = compact ? 68 : 110;   // middle column with the country names
+  const valueLabelWidth = compact ? 64 : 60;    // room for a label like "−1,453,000"
+  const rowGap = compact ? 3 : 7;               // space between rows
+  const otherContentHeight = compact ? 120 : 170; // year buttons + axis labels + caption
+  const smallestIcon = compact ? 8 : 10;
   // longest row must fit in half the chart width, minus the name column and value label
   const rowsWidth = Math.min(1100, area.width);
-  const halfWidth = (rowsWidth - 110) / 2 - 60;
+  const halfWidth = (rowsWidth - nameColumnWidth) / 2 - valueLabelWidth;
   // icons overlap (65% advance each)
-  const iconSize = Math.max(10, Math.min(40, halfWidth / (maxIcons * 0.65), (area.height - 170) / countries.length - 7));
+  const iconSize = Math.max(smallestIcon, Math.min(40, halfWidth / (maxIcons * 0.65), (area.height - otherContentHeight) / countries.length - rowGap));
 
   const rows = countries.map((country, rowIndex) => {
     const change = country[key];
@@ -1047,7 +1151,10 @@ function setPerspective(perspective) {
   document.querySelectorAll(".perspective-button").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.perspective === perspective));
   });
-  if (story.steps.length) renderText(story.steps[story.currentStep]);
+  if (story.steps.length) {
+    renderText(story.steps[story.currentStep]);
+    refreshLayout();   // the other perspective's text may need a taller card on phones
+  }
 }
 
 function fillAbout() {
@@ -1191,14 +1298,11 @@ function bindEvents() {
   let resizeTimer;
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => {
-      layoutGrid();
-      positionTapHints();
-      const step = story.steps[story.currentStep];
-      renderAnnotation(step);
-      if (step.panel === "timeline" || step.panel === "world") renderPanel(step);
-    }, 150);
+    resizeTimer = setTimeout(refreshLayout, 150);
   });
+
+  // Text gets a little taller once the web fonts arrive, so measure again then
+  if (document.fonts) document.fonts.ready.then(refreshLayout);
 }
 
 // Init
@@ -1226,6 +1330,7 @@ async function start() {
   buildProgress();
   fillAbout();
   bindEvents();
+  reserveNoteCardHeight();
   layoutGrid();
   positionTapHints();
   startWobble();
