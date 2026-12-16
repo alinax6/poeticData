@@ -952,6 +952,10 @@
     .panel-title { font-size: 18px; margin-bottom: 16px; }
     .panel-caption { font-size: 12px; margin-top: 16px; }
     .annotation-label { font-size: 14px; }
+    /* Smaller sky on phones: about half the desktop sizes, rounded to the 8px scale
+       (sun 74px → 40px, clouds 140px → 72px) */
+    .sun { width: 40px; }
+    .cloud { width: 72px; }
     /* On phones the panels cover the sky, so fade the sun and clouds behind them */
     .stage:has(.panel:not([hidden])) :is(.sun, .clouds) { opacity: 0.2; }
     .clouds { transition: opacity 1.2s; }
